@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AL.AKKAD.MA — محاسبة المحل التجاري</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: Tahoma, Arial, sans-serif; }
+  @media print {
+    .no-print { display: none !important; }
+    .print-area { display: block !important; }
+    body { background: #fff; }
+  }
+  .print-area { display: none; }
+  ::-webkit-scrollbar { height: 8px; width: 8px; }
+  ::-webkit-scrollbar-thumb { background: #D4AF3799; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="env,react">
+const { useState, useEffect, useMemo, useCallback, useRef } = React;
+
+/* ================= الهوية البصرية ================= */
+const NAVY = "#1B365D";
+const NAVY_DARK = "#122442";
+const NAVY_LIGHT = "#28477A";
+const GOLD = "#D4AF37";
+const GOLD_LIGHT = "#F1D67A";
+const CREAM = "#FBF8F1";
+const INK = "#1E2430";
+
+/* ================= أيقونات بسيطة (SVG مضمّنة، بدون أي مكتبة خارجية) ================= */
+function Ic({ name, size = 18, color = "currentColor" }) {
+  const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+  const paths = {
+    lock: <><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
+    grid: <><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></>,
+    cart: <><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></>,
+    users: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+    wallet: <><path d="M20 12V7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15v-6"/><path d="M18 12a2 2 0 0 0 0 4h3v-4Z"/></>,
+    truck: <><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></>,
+    receipt: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></>,
+    coins: <><circle cx="12" cy="12" r="10"/><path d="M14.8 9A2.2 2.2 0 0 0 13 8h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2.2 2.2 0 0 1-1.8-1"/><line x1="12" y1="6" x2="12" y2="8"/><line x1="12" y1="16" x2="12" y2="18"/></>,
+    bank: <><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 21 8 3 8"/></>,
+    archive: <><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></>,
+    printer: <><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></>,
+    plus: <><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>,
+    trash: <><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>,
+    menu: <><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></>,
+    x: <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>,
+    check: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></>,
+    up: <><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></>,
+    down: <><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></>,
+    shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></>,
+    history: <><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></>,
+  };
+  return <svg {...common}>{paths[name] || null}</svg>;
+}
+
+/* ================= أدوات مساعدة ================= */
+const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const nowStr = () => {
+  const d = new Date();
+  const date = d.toLocaleDateString("ar-EG", { year: "numeric", month: "2-digit", day: "2-digit" });
+  const time = d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return { date, time, ts: d.getTime() };
+};
+const fmt = (n) => Number(n || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 });
+const todayKey = () => new Date().toDateString();
+
+/* ================= الاتصال بـ Supabase (المرحلة الأولى) ================= */
+const SB_URL = "https://hpnbktvglhnrvimdfbuo.supabase.co";
+const SB_KEY = "sb_publishable_ExeUn_N5pKC7h14IjjEouw_N9fvdIOD";
+let sbSession = JSON.parse(localStorage.getItem("akkadma_session") || "null");
+const saveSession = (s) => {
+  sbSession = s;
+  if (s) localStorage.setItem("akkadma_session", JSON.stringify(s));
+  else localStorage.removeItem("akkadma_session");
+};
+const authCall = async (path, body) => {
+  const r = await fetch(`${SB_URL}/auth/v1/${path}`, {
+    method: "POST",
+    headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.msg || j.message || "auth failed");
+  return j;
+};
+const refreshSession = async () => {
+  if (!sbSession || !sbSession.refresh_token) return false;
+  try {
+    const j = await authCall("token?grant_type=refresh_token", { refresh_token: sbSession.refresh_token });
+    saveSession({ access_token: j.access_token, refresh_token: j.refresh_token });
+    return true;
+  } catch (e) { saveSession(null); return false; }
+};
+const rest = async (path, opts = {}) => {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    ...opts,
+    headers: {
+      apikey: SB_KEY,
+      Authorization: `Bearer ${sbSession ? sbSession.access_token : SB_KEY}`,
+      "Content-Type": "application/json",
+      ...(opts.headers || {}),
+    },
+  });
+  if (r.status === 401) { saveSession(null); throw new Error("expired"); }
+  if (!r.ok) throw new Error(await r.text());
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+};
+
+/* ================= طبقة تخزين (كل مفتاح صف واحد في جدول records) ================= */
+let memoryFallback = {};
+let storageOK = true;
+async function storeGet(key) {
+  try {
+    const rows = await rest(`records?select=data&kind=eq.${encodeURIComponent(key)}&limit=1`);
+    storageOK = true;
+    return rows && rows[0] ? rows[0].data.value : null;
+  } catch (e) {
+    storageOK = false;
+    return memoryFallback[key] ?? null;
+  }
+}
+async function storeSet(key, value) {
+  memoryFallback[key] = value;
+  try {
+    const body = JSON.stringify({ data: { value } });
+    const updated = await rest(`records?kind=eq.${encodeURIComponent(key)}`, {
+      method: "PATCH", headers: { Prefer: "return=representation" }, body,
+    });
+    if (!updated || updated.length === 0) {
+      await rest("records", {
+        method: "POST", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ kind: key, data: { value } }),
+      });
+    }
+    storageOK = true;
+  } catch (e) {
+    storageOK = false;
+  }
+}
+
+const KEYS = {
+  sales: "akkadma_sales", customers: "akkadma_customers", payments: "akkadma_payments",
+  suppliers: "akkadma_suppliers", personalExpenses: "akkadma_personal_expenses",
+  generalExpenses: "akkadma_general_expenses", loansOwed: "akkadma_loans_owed",
+  loansReceivable: "akkadma_loans_receivable", archive: "akkadma_archive",
+  pin: "akkadma_pin", viewerPin: "akkadma_viewer_pin", counters: "akkadma_counters",
+};
+async function loadAll() {
+  const out = {};
+  for (const [k, key] of Object.entries(KEYS)) out[k] = await storeGet(key);
+  return out;
+}
+
+/* ================= الآيات ================= */
+const VERSES = {
+  dashboard: "﴿ وَقُل رَّبِّ زِدْنِي عِلْمًا ﴾",
+  sales: "﴿ وَأَوْفُوا الْكَيْلَ وَالْمِيزَانَ بِالْقِسْطِ ﴾",
+  customers: "﴿ وَإِن كَانَ ذُو عُسْرَةٍ فَنَظِرَةٌ إِلَىٰ مَيْسَرَةٍ ﴾",
+  payments: "﴿ إِنَّ اللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا الْأَمَانَاتِ إِلَىٰ أَهْلِهَا ﴾",
+  suppliers: "﴿ وَأَوْفُوا بِالْعَهْدِ ۖ إِنَّ الْعَهْدَ كَانَ مَسْئُولًا ﴾",
+  personalExpenses: "﴿ وَكُلُوا وَاشْرَبُوا وَلَا تُسْرِفُوا ۚ إِنَّهُ لَا يُحِبُّ الْمُسْرِفِينَ ﴾",
+  generalExpenses: "﴿ وَلَا تَجْعَلْ يَدَكَ مَغْلُولَةً إِلَىٰ عُنُقِكَ وَلَا تَبْسُطْهَا كُلَّ الْبَسْطِ ﴾",
+  loansOwed: "﴿ مَّن ذَا الَّذِي يُقْرِضُ اللَّهَ قَرْضًا حَسَنًا فَيُضَاعِفَهُ لَهُ ﴾",
+  loansReceivable: "﴿ وَإِن تُبْتُمْ فَلَكُمْ رُءُوسُ أَمْوَالِكُمْ لَا تَظْلِمُونَ وَلَا تُظْلَمُونَ ﴾",
+  archive: "﴿ يَا أَيُّهَا الَّذِينَ آمَنُوا إِذَا تَدَايَنتُم بِدَيْنٍ إِلَىٰ أَجَلٍ مُّسَمًّى فَاكْتُبُوهُ ﴾",
+};
+
+/* ================= شعار MA ================= */
+function MATag({ size = 22 }) {
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", justifyContent: "center",
+      width: size, height: size, borderRadius: 6,
+      background: `linear-gradient(135deg, ${GOLD_LIGHT}, ${GOLD})`,
+      color: NAVY_DARK, fontWeight: 800, fontSize: size * 0.42,
+      boxShadow: "0 1px 3px rgba(0,0,0,0.25)", fontFamily: "Georgia, serif",
+    }}>MA</span>
+  );
+}
+
+function VerseHeader({ text }) {
+  return (
+    <div className="w-full text-center py-3 px-4 mb-6 rounded-lg"
+      style={{ background: `linear-gradient(90deg, transparent, ${GOLD}22, transparent)`, borderTop: `1px solid ${GOLD}55`, borderBottom: `1px solid ${GOLD}55` }}>
+      <p style={{ color: GOLD, fontFamily: "Georgia, serif" }} className="text-lg leading-relaxed">{text}</p>
+    </div>
+  );
+}
+
+/* ================= عناصر عامة ================= */
+function GoldButton({ children, onClick, type = "button", full, small, disabled }) {
+  return (
+    <button type={type} onClick={onClick} disabled={disabled}
+      className={`inline-flex items-center justify-center gap-2 rounded-md font-bold transition-transform active:scale-95 ${full ? "w-full" : ""} ${small ? "px-3 py-1.5 text-sm" : "px-5 py-2.5"} ${disabled ? "opacity-50" : ""}`}
+      style={{ background: `linear-gradient(135deg, ${GOLD_LIGHT}, ${GOLD})`, color: NAVY_DARK, boxShadow: "0 2px 6px rgba(212,175,55,0.35)" }}>
+      {children}
+    </button>
+  );
+}
+function GhostButton({ children, onClick, small }) {
+  return (
+    <button onClick={onClick}
+      className={`inline-flex items-center justify-center gap-2 rounded-md font-semibold border transition-colors ${small ? "px-3 py-1.5 text-sm" : "px-5 py-2.5"}`}
+      style={{ borderColor: GOLD + "80", color: GOLD, background: "transparent" }}>
+      {children}
+    </button>
+  );
+}
+function Field({ label, children }) {
+  return (
+    <label className="flex flex-col gap-1 text-sm">
+      <span style={{ color: NAVY_LIGHT }} className="font-semibold">{label}</span>
+      {children}
+    </label>
+  );
+}
+const inputCls = "rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 bg-white w-full";
+const inputStyle = { borderColor: NAVY + "33", color: INK };
+
+function StatCard({ icon, label, value, tone }) {
+  const positive = tone === "gold";
+  return (
+    <div className="rounded-xl p-4 flex items-center gap-3 flex-1 min-w-[150px]"
+      style={{ background: positive ? `linear-gradient(135deg, ${NAVY}, ${NAVY_DARK})` : "#fff", border: `1px solid ${NAVY}22`, boxShadow: "0 2px 10px rgba(27,54,93,0.08)" }}>
+      <div className="rounded-lg p-2.5 flex items-center justify-center" style={{ background: positive ? GOLD + "22" : NAVY + "10" }}>
+        <Ic name={icon} size={20} color={positive ? GOLD_LIGHT : NAVY} />
+      </div>
+      <div>
+        <div className="text-xs font-semibold" style={{ color: positive ? GOLD_LIGHT : NAVY_LIGHT }}>{label}</div>
+        <div className="text-lg font-extrabold" style={{ color: positive ? "#fff" : NAVY_DARK }}>{fmt(value)}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ================= شاشة القفل ================= */
+function LockScreen({ storedPin, viewerPin, onUnlock, onSetPin }) {
+  const [val, setVal] = useState("");
+  const [confirmVal, setConfirmVal] = useState("");
+  const [err, setErr] = useState("");
+  const creating = !storedPin;
+
+  const submit = () => {
+    if (creating) {
+      if (val.length < 4) return setErr("الرمز يجب أن يكون 4 أرقام على الأقل");
+      if (val !== confirmVal) return setErr("الرمزان غير متطابقين");
+      onSetPin(val);
+    } else {
+      if (val === storedPin) onUnlock("owner");
+      else if (viewerPin && val === viewerPin) onUnlock("viewer");
+      else setErr("رمز الدخول غير صحيح");
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6"
+      style={{ background: `radial-gradient(circle at 50% 0%, ${NAVY_LIGHT}, ${NAVY_DARK} 70%)` }} dir="rtl">
+      <div className="w-full max-w-sm rounded-2xl p-8 text-center"
+        style={{ background: CREAM, border: `1px solid ${GOLD}55`, boxShadow: "0 10px 40px rgba(0,0,0,0.4)" }}>
+        <div className="flex justify-center mb-3"><MATag size={44} /></div>
+        <h1 style={{ color: NAVY_DARK, fontFamily: "Georgia, serif" }} className="text-2xl font-bold mb-1">AL.AKKAD.MA</h1>
+        <p style={{ color: NAVY_LIGHT }} className="text-sm mb-6">{creating ? "أنشئ رمز دخول لحماية بياناتك المالية" : "أدخل رمز الدخول للمتابعة"}</p>
+        <input type="password" inputMode="numeric" value={val}
+          onChange={(e) => setVal(e.target.value.replace(/\D/g, "").slice(0, 8))}
+          placeholder="••••" className="w-full text-center text-2xl tracking-[0.5em] rounded-lg py-3 mb-3 outline-none"
+          style={{ border: `1px solid ${NAVY}33` }} autoFocus />
+        {creating && (
+          <input type="password" inputMode="numeric" value={confirmVal}
+            onChange={(e) => setConfirmVal(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            placeholder="تأكيد الرمز" className="w-full text-center text-2xl tracking-[0.5em] rounded-lg py-3 mb-3 outline-none"
+            style={{ border: `1px solid ${NAVY}33` }} />
+        )}
+        {err && <p className="text-red-600 text-sm mb-2">{err}</p>}
+        <GoldButton full onClick={submit}><Ic name="shield" size={18} />{creating ? "حفظ الرمز والدخول" : "دخول"}</GoldButton>
+        <p className="text-xs mt-4" style={{ color: NAVY_LIGHT }}>ملاحظة: هذا رمز حماية أساسي محلي، وليس تشفيراً على مستوى المؤسسات.</p>
+      </div>
+    </div>
+  );
+}
+
+/* ================= شاشة الدخول بالبريد وكلمة المرور ================= */
+function AuthScreen({ onAuthed }) {
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr(""); setBusy(true);
+    try {
+      if (mode === "signup") await authCall("signup", { email: email.trim(), password });
+      const j = await authCall("token?grant_type=password", { email: email.trim(), password });
+      saveSession({ access_token: j.access_token, refresh_token: j.refresh_token });
+      onAuthed();
+    } catch (x) {
+      setErr(mode === "signup"
+        ? "تعذر إنشاء الحساب. تأكد أن كلمة المرور 6 أحرف على الأقل، أو أن البريد غير مسجّل مسبقاً"
+        : "البريد أو كلمة المرور غير صحيحة");
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6"
+      style={{ background: `radial-gradient(circle at 50% 0%, ${NAVY_LIGHT}, ${NAVY_DARK} 70%)` }} dir="rtl">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl p-8 text-center"
+        style={{ background: CREAM, border: `1px solid ${GOLD}55`, boxShadow: "0 10px 40px rgba(0,0,0,0.4)" }}>
+        <div className="flex justify-center mb-3"><MATag size={44} /></div>
+        <h1 style={{ color: NAVY_DARK, fontFamily: "Georgia, serif" }} className="text-2xl font-bold mb-1">AL.AKKAD.MA</h1>
+        <p style={{ color: NAVY_LIGHT }} className="text-sm mb-6">{mode === "signup" ? "إنشاء حساب جديد" : "تسجيل الدخول إلى حسابك"}</p>
+        <input type="email" required value={email} placeholder="البريد الإلكتروني" onChange={(e) => setEmail(e.target.value)}
+          className={inputCls + " mb-3"} style={inputStyle} />
+        <input type="password" required minLength={6} value={password} placeholder="كلمة المرور" onChange={(e) => setPassword(e.target.value)}
+          className={inputCls + " mb-3"} style={inputStyle} />
+        {err && <p className="text-red-600 text-sm mb-2">{err}</p>}
+        <GoldButton full type="submit" disabled={busy}><Ic name="shield" size={18} />{busy ? "جارٍ التحقق..." : (mode === "signup" ? "إنشاء الحساب" : "دخول")}</GoldButton>
+        <button type="button" className="text-sm mt-4 underline" style={{ color: NAVY_LIGHT }}
+          onClick={() => { setErr(""); setMode(mode === "signup" ? "login" : "signup"); }}>
+          {mode === "signup" ? "لدي حساب بالفعل" : "ليس لديك حساب؟ أنشئ حساباً"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/* ================= التطبيق الرئيسي ================= */
+const NAV = [
+  { key: "dashboard", label: "لوحة التحكم", icon: "grid" },
+  { key: "sales", label: "المبيعات اليومية", icon: "cart" },
+  { key: "customers", label: "ديون الزبائن", icon: "users" },
+  { key: "payments", label: "دفعات الزبائن", icon: "coins" },
+  { key: "suppliers", label: "ديون الموردين", icon: "truck" },
+  { key: "personalExpenses", label: "المسحوبات الشخصية", icon: "wallet" },
+  { key: "generalExpenses", label: "المصاريف العامة", icon: "receipt" },
+  { key: "loansOwed", label: "قروض عليّ", icon: "bank" },
+  { key: "loansReceivable", label: "قروض لي", icon: "coins" },
+  { key: "archive", label: "أرشيف التوثيق", icon: "archive" },
+  { key: "settings", label: "الإعدادات والنسخ", icon: "shield" },
+];
+
+function App() {
+  const [ready, setReady] = useState(false);
+  const [pin, setPin] = useState(undefined);
+  const [unlocked, setUnlocked] = useState(false);
+  const [tab, setTab] = useState("dashboard");
+  const [navOpen, setNavOpen] = useState(false);
+  const [noPersistWarned, setNoPersistWarned] = useState(false);
+
+  const [sales, setSales] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [personalExpenses, setPersonalExpenses] = useState([]);
+  const [generalExpenses, setGeneralExpenses] = useState([]);
+  const [loansOwed, setLoansOwed] = useState([]);
+  const [loansReceivable, setLoansReceivable] = useState([]);
+  const [archive, setArchive] = useState([]);
+  const [counters, setCounters] = useState({ invoice: 1, receipt: 1 });
+
+  const [printData, setPrintData] = useState(null);
+  const [role, setRole] = useState("owner");
+  const [authed, setAuthed] = useState(!!sbSession);
+  const [viewerPin, setViewerPin] = useState(null);
+  const mainRef = useRef(null);
+
+  // وضع المشاهدة: يجمّد المحتوى (لا إضافة ولا تعديل ولا حذف)
+  useEffect(() => {
+    if (!mainRef.current) return;
+    if (role === "viewer") mainRef.current.setAttribute("inert", "");
+    else mainRef.current.removeAttribute("inert");
+  });
+  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    if (!authed) return;
+    (async () => {
+      if (!(await refreshSession())) { setAuthed(false); return; }
+      const all = await loadAll();
+      setPin(all.pin || null);
+      setViewerPin(all.viewerPin || null);
+      setSales(all.sales || []);
+      setCustomers(all.customers || []);
+      setPayments(all.payments || []);
+      setSuppliers(all.suppliers || []);
+      setPersonalExpenses(all.personalExpenses || []);
+      setGeneralExpenses(all.generalExpenses || []);
+      setLoansOwed(all.loansOwed || []);
+      setLoansReceivable(all.loansReceivable || []);
+      setArchive(all.archive || []);
+      setCounters(all.counters || { invoice: 1, receipt: 1 });
+      setReady(true);
+      if (!storageOK) setNoPersistWarned(true);
+    })();
+  }, [authed]);
+
+  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(""), 2200); };
+
+  const nextCounter = async (field) => {
+    const n = { ...counters, [field]: (counters[field] || 1) + 1 };
+    setCounters(n);
+    await storeSet(KEYS.counters, n);
+    return counters[field] || 1;
+  };
+
+  const upsertCustomerDebt = useCallback(async (name, delta) => {
+    setCustomers((prev) => {
+      const list = [...prev];
+      const idx = list.findIndex((c) => c.name.trim() === name.trim());
+      const { date } = nowStr();
+      if (idx >= 0) {
+        const tx = Number(list[idx].transactionBalance || 0) + delta;
+        const total = Number(list[idx].previousBalance || 0) + tx;
+        list[idx] = { ...list[idx], transactionBalance: tx, lastTransactionDate: date,
+          status: list[idx].creditLimit && total > Number(list[idx].creditLimit) ? "متأخر" : "نشط" };
+      } else if (delta !== 0) {
+        list.push({ id: genId(), name: name.trim(), previousBalance: 0, transactionBalance: delta,
+          lastTransactionDate: date, creditLimit: 0, status: "نشط" });
+      }
+      storeSet(KEYS.customers, list);
+      return list;
+    });
+  }, []);
+
+  const addRecord = async (key, setter, list, record) => {
+    const next = [record, ...list];
+    setter(next);
+    await storeSet(KEYS[key], next);
+    return next;
+  };
+  const deleteRecord = async (key, setter, list, id) => {
+    const next = list.filter((r) => r.id !== id);
+    setter(next);
+    await storeSet(KEYS[key], next);
+  };
+
+  const todaySales = useMemo(() => sales.filter((s) => new Date(s.ts || 0).toDateString() === todayKey()), [sales]);
+  const todayCashSales = useMemo(() => todaySales.filter((s) => s.paymentType === "نقدي").reduce((a, b) => a + Number(b.total || 0), 0), [todaySales]);
+  const todayDebtSales = useMemo(() => todaySales.filter((s) => s.paymentType === "دين").reduce((a, b) => a + Number(b.total || 0), 0), [todaySales]);
+  const todayTotalSales = todayCashSales + todayDebtSales;
+
+  const todayPayments = useMemo(() => payments.filter((p) => new Date(p.ts || 0).toDateString() === todayKey()), [payments]);
+  const todayReceipts = useMemo(() => todayPayments.reduce((a, b) => a + Number(b.amount || 0), 0), [todayPayments]);
+
+  const todayPersonalOut = useMemo(() => personalExpenses.filter((e) => new Date(e.ts || 0).toDateString() === todayKey()).reduce((a, b) => a + Number(b.amount || 0), 0), [personalExpenses]);
+  const todayGeneralOut = useMemo(() => generalExpenses.filter((e) => new Date(e.ts || 0).toDateString() === todayKey()).reduce((a, b) => a + Number(b.amount || 0), 0), [generalExpenses]);
+
+  const cashInRegister = useMemo(() => {
+    const cashSalesAll = sales.filter((s) => s.paymentType === "نقدي").reduce((a, b) => a + Number(b.total || 0), 0);
+    const cashPaymentsAll = payments.filter((p) => p.method === "نقدي").reduce((a, b) => a + Number(b.amount || 0), 0);
+    const cashOutPersonal = personalExpenses.filter((e) => e.method === "من الصندوق").reduce((a, b) => a + Number(b.amount || 0), 0);
+    const cashOutGeneral = generalExpenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+    return cashSalesAll + cashPaymentsAll - cashOutPersonal - cashOutGeneral;
+  }, [sales, payments, personalExpenses, generalExpenses]);
+
+  const netProfit = useMemo(() => {
+    const totalSales = sales.reduce((a, b) => a + Number(b.total || 0), 0);
+    const totalGeneralExp = generalExpenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+    const totalPersonalDraw = personalExpenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+    return totalSales - totalGeneralExp - totalPersonalDraw;
+  }, [sales, generalExpenses, personalExpenses]);
+
+  const totalCustomerDebt = useMemo(() => customers.reduce((a, c) => a + Number(c.previousBalance || 0) + Number(c.transactionBalance || 0), 0), [customers]);
+  const totalSupplierDebt = useMemo(() => suppliers.reduce((a, s) => a + Number(s.previousBalance || 0) + Number(s.totalDebt || 0), 0), [suppliers]);
+  const overdueCount = useMemo(() => customers.filter((c) => isOverdue(c)).length, [customers]);
+
+  const exportBackup = async () => {
+    const all = await loadAll();
+    const blob = new Blob([JSON.stringify({ app: "AL.AKKAD.MA", exportedAt: new Date().toISOString(), data: all }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `AL_AKKAD_MA_backup_${todayISO()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("تم تجهيز النسخة الاحتياطية");
+  };
+  const importBackup = (file) => {
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        const data = parsed.data || parsed;
+        for (const [k, key] of Object.entries(KEYS)) {
+          if (data[k] !== undefined && data[k] !== null) await storeSet(key, data[k]);
+        }
+        showToast("تمت الاستعادة، جارٍ التحديث...");
+        setTimeout(() => window.location.reload(), 800);
+      } catch (err) { showToast("الملف غير صالح"); }
+    };
+    reader.readAsText(file);
+  };
+
+  if (!authed) {
+    return <AuthScreen onAuthed={() => setAuthed(true)} />;
+  }
+
+  if (!ready) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: NAVY_DARK }}>
+        <div className="flex flex-col items-center gap-3"><MATag size={40} /><p style={{ color: GOLD }} className="text-sm">جارِ تحميل بيانات AL.AKKAD.MA...</p></div>
+      </div>
+    );
+  }
+
+  if (!unlocked) {
+    return <LockScreen storedPin={pin} viewerPin={viewerPin} onUnlock={(r) => { setRole(r); setUnlocked(true); }}
+      onSetPin={async (p) => { setPin(p); await storeSet(KEYS.pin, p); setRole("owner"); setUnlocked(true); }} />;
+  }
+
+  return (
+    <div dir="rtl" className="min-h-screen" style={{ background: CREAM }}>
+      {printData && <PrintStatement data={printData} onClose={() => setPrintData(null)} />}
+
+      <header className="no-print sticky top-0 z-30 flex items-center justify-between px-4 py-3"
+        style={{ background: `linear-gradient(90deg, ${NAVY_DARK}, ${NAVY})`, borderBottom: `2px solid ${GOLD}` }}>
+        <div className="flex items-center gap-2">
+          <button className="md:hidden text-white" onClick={() => setNavOpen((o) => !o)}><Ic name="menu" size={22} color="#fff" /></button>
+          <MATag size={30} />
+          <div>
+            <div style={{ color: "#fff", fontFamily: "Georgia, serif" }} className="font-bold leading-tight">AL.AKKAD.MA</div>
+            <div style={{ color: GOLD_LIGHT }} className="text-[11px] leading-tight">محاسبة المحل التجاري الشخصي</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 text-xs" style={{ color: GOLD_LIGHT }}>
+          <span className="hidden sm:inline"><Ic name="check" size={14} /> موثّق MA</span>
+          <button onClick={() => { saveSession(null); setAuthed(false); setReady(false); setUnlocked(false); }}
+            className="px-2.5 py-1 rounded-md border" style={{ borderColor: GOLD + "80", color: GOLD_LIGHT }}>خروج</button>
+        </div>
+      </header>
+
+      {noPersistWarned && (
+        <div className="no-print text-xs text-center py-1.5" style={{ background: "#FEF3C7", color: "#92400E" }}>
+          تنبيه: التخزين الدائم غير متاح في هذه البيئة الآن — البيانات ستبقى فقط أثناء هذه الجلسة.
+        </div>
+      )}
+
+      <div className="flex">
+        <aside className={`no-print fixed md:static z-20 top-0 md:top-0 right-0 h-screen md:h-auto w-64 shrink-0 p-3 overflow-y-auto transition-transform ${navOpen ? "translate-x-0" : "translate-x-full md:translate-x-0"}`}
+          style={{ background: NAVY_DARK }}>
+          <div className="md:hidden flex justify-end mb-2">
+            <button onClick={() => setNavOpen(false)}><Ic name="x" size={20} color="#fff" /></button>
+          </div>
+          <nav className="flex flex-col gap-1">
+            {NAV.map((n) => {
+              const active = tab === n.key;
+              return (
+                <button key={n.key} onClick={() => { setTab(n.key); setNavOpen(false); }}
+                  className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold text-right transition-colors"
+                  style={{ background: active ? `linear-gradient(90deg, ${GOLD}, ${GOLD_LIGHT})` : "transparent", color: active ? NAVY_DARK : "#E7ECF5" }}>
+                  <Ic name={n.icon} size={17} />{n.label}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        <main ref={mainRef} className="flex-1 p-4 md:p-6 max-w-5xl mx-auto w-full">
+          {tab === "dashboard" && (
+            <Dashboard verse={VERSES.dashboard} todayCashSales={todayCashSales} todayDebtSales={todayDebtSales}
+              todayTotalSales={todayTotalSales} todayReceipts={todayReceipts} todayPersonalOut={todayPersonalOut}
+              todayGeneralOut={todayGeneralOut} cashInRegister={cashInRegister} netProfit={netProfit}
+              totalCustomerDebt={totalCustomerDebt} totalSupplierDebt={totalSupplierDebt} overdueCount={overdueCount} overdueList={customers.filter((c) => isOverdue(c))} />
+          )}
+
+          {tab === "sales" && (
+            <SalesTab sales={sales}
+              onAdd={async (rec) => {
+                await addRecord("sales", setSales, sales, rec);
+                if (rec.paymentType === "دين") await upsertCustomerDebt(rec.customerName, Number(rec.total));
+                showToast("تم تسجيل عملية البيع");
+              }}
+              onDelete={(id) => deleteRecord("sales", setSales, sales, id)}
+              bumpInvoice={() => nextCounter("invoice")} />
+          )}
+
+          {tab === "customers" && (
+            <CustomersTab sales={sales} payments={payments} customers={customers}
+              onSave={async (list) => { setCustomers(list); await storeSet(KEYS.customers, list); }}
+              onPrint={(c) => setPrintData({ type: "customer", entity: c, sales, payments })} />
+          )}
+
+          {tab === "payments" && (
+            <PaymentsTab payments={payments} customers={customers}
+              onAdd={async (rec) => {
+                await addRecord("payments", setPayments, payments, rec);
+                await upsertCustomerDebt(rec.customerName, -Number(rec.amount));
+                showToast("تم تسجيل السداد");
+              }}
+              onDelete={(id) => deleteRecord("payments", setPayments, payments, id)}
+              bumpReceipt={() => nextCounter("receipt")} />
+          )}
+
+          {tab === "suppliers" && (
+            <SuppliersTab suppliers={suppliers}
+              onSave={async (list) => { setSuppliers(list); await storeSet(KEYS.suppliers, list); }}
+              onPrint={(s) => setPrintData({ type: "supplier", entity: s })} />
+          )}
+
+          {tab === "personalExpenses" && (
+            <SimpleLedgerTab title="المسحوبات الشخصية" verse={VERSES.personalExpenses} icon="wallet" items={personalExpenses}
+              fields={[
+                { name: "description", label: "البيان / السبب", type: "text", required: true },
+                { name: "amount", label: "المبلغ", type: "number", required: true },
+                { name: "method", label: "طريقة السحب", type: "select", options: ["من الصندوق", "من البنك"] },
+                { name: "notes", label: "ملاحظات", type: "text" },
+              ]}
+              onAdd={async (rec) => { await addRecord("personalExpenses", setPersonalExpenses, personalExpenses, rec); showToast("تم تسجيل المسحوبات"); }}
+              onDelete={(id) => deleteRecord("personalExpenses", setPersonalExpenses, personalExpenses, id)}
+              columns={[
+                { key: "seq", label: "المعاملة" }, { key: "date", label: "التاريخ" }, { key: "time", label: "الوقت" },
+                { key: "description", label: "البيان" }, { key: "amount", label: "المبلغ", money: true },
+                { key: "method", label: "طريقة السحب" }, { key: "notes", label: "ملاحظات" },
+              ]} />
+          )}
+
+          {tab === "generalExpenses" && (
+            <SimpleLedgerTab title="المصاريف العامة (التشغيل)" verse={VERSES.generalExpenses} icon="receipt" items={generalExpenses}
+              fields={[
+                { name: "category", label: "بند المصروف", type: "select", options: ["إيجار", "كهرباء", "ماء", "صيانة", "شحن ونقل", "رواتب", "أخرى"] },
+                { name: "amount", label: "المبلغ", type: "number", required: true },
+                { name: "recipient", label: "المستلم", type: "text" },
+                { name: "notes", label: "ملاحظات", type: "text" },
+              ]}
+              onAdd={async (rec) => { await addRecord("generalExpenses", setGeneralExpenses, generalExpenses, rec); showToast("تم تسجيل المصروف"); }}
+              onDelete={(id) => deleteRecord("generalExpenses", setGeneralExpenses, generalExpenses, id)}
+              columns={[
+                { key: "seq", label: "رقم المصروف" }, { key: "date", label: "التاريخ" }, { key: "time", label: "الوقت" },
+                { key: "category", label: "البند" }, { key: "amount", label: "المبلغ", money: true },
+                { key: "recipient", label: "المستلم" }, { key: "notes", label: "ملاحظات" },
+              ]} />
+          )}
+
+          {tab === "loansOwed" && (
+            <LoansTab title="القروض التي عليّ (التزامات للغير)" verse={VERSES.loansOwed} icon="bank" items={loansOwed}
+              fields={[
+                { name: "party", label: "اسم الدائن", type: "text", required: true },
+                { name: "original", label: "قيمة القرض الأصلية", type: "number", required: true },
+                { name: "remaining", label: "المتبقي", type: "number", required: true },
+                { name: "dueDate", label: "تاريخ السداد المتفق عليه", type: "date" },
+                { name: "schedule", label: "جدولة الأقساط", type: "text" },
+              ]}
+              columns={[
+                { key: "party", label: "اسم الدائن" }, { key: "original", label: "القيمة الأصلية", money: true },
+                { key: "remaining", label: "المتبقي", money: true }, { key: "dueDate", label: "تاريخ السداد" },
+                { key: "schedule", label: "جدولة الأقساط" },
+              ]}
+              onAdd={async (rec) => { await addRecord("loansOwed", setLoansOwed, loansOwed, rec); showToast("تم تسجيل القرض"); }}
+              onDelete={(id) => deleteRecord("loansOwed", setLoansOwed, loansOwed, id)} />
+          )}
+
+          {tab === "loansReceivable" && (
+            <LoansTab title="القروض التي لي (ذمم مدينة خارجية)" verse={VERSES.loansReceivable} icon="coins" items={loansReceivable}
+              fields={[
+                { name: "party", label: "اسم المدين", type: "text", required: true },
+                { name: "original", label: "المبلغ الأصلي", type: "number", required: true },
+                { name: "remaining", label: "المتبقي", type: "number", required: true },
+                { name: "dueDate", label: "تاريخ الاستحقاق", type: "date" },
+                { name: "schedule", label: "حالة التنسيق", type: "select", options: ["متفاهم عليه", "قيد المتابعة", "متعثر"] },
+              ]}
+              columns={[
+                { key: "party", label: "اسم المدين" }, { key: "original", label: "المبلغ الأصلي", money: true },
+                { key: "remaining", label: "المتبقي", money: true }, { key: "dueDate", label: "تاريخ الاستحقاق" },
+                { key: "schedule", label: "حالة التنسيق" },
+              ]}
+              onAdd={async (rec) => { await addRecord("loansReceivable", setLoansReceivable, loansReceivable, rec); showToast("تم التسجيل"); }}
+              onDelete={(id) => deleteRecord("loansReceivable", setLoansReceivable, loansReceivable, id)} />
+          )}
+
+          {tab === "settings" && (
+            <SettingsTab isOwner={role === "owner"} viewerPin={viewerPin}
+              onSetViewerPin={async (p) => { setViewerPin(p); await storeSet(KEYS.viewerPin, p); showToast("تم حفظ رمز المشاهدة"); }}
+              onExport={exportBackup} onImport={importBackup} />
+          )}
+
+          {tab === "archive" && (
+            <ArchiveTab items={archive}
+              onAdd={async (rec) => { await addRecord("archive", setArchive, archive, rec); showToast("تم إضافة السجل للأرشيف"); }}
+              onDelete={(id) => deleteRecord("archive", setArchive, archive, id)} />
+          )}
+        </main>
+      </div>
+
+      {toast && (
+        <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-full text-sm font-semibold z-50"
+          style={{ background: NAVY_DARK, color: GOLD_LIGHT, border: `1px solid ${GOLD}` }}>{toast}</div>
+      )}
+    </div>
+  );
+}
+
+/* ================= لوحة التحكم ================= */
+function Dashboard(props) {
+  const { verse, todayCashSales, todayDebtSales, todayTotalSales, todayReceipts, todayPersonalOut, todayGeneralOut, cashInRegister, netProfit, totalCustomerDebt, totalSupplierDebt } = props;
+  return (
+    <div>
+      <VerseHeader text={verse} />
+      <h2 style={{ color: NAVY_DARK }} className="text-xl font-bold mb-4">ملخص اليوم</h2>
+      <div className="flex flex-wrap gap-3 mb-6">
+        <StatCard icon="cart" label="إجمالي مبيعات اليوم" value={todayTotalSales} tone="gold" />
+        <StatCard icon="wallet" label="نقد في الصندوق" value={cashInRegister} />
+        <StatCard icon="coins" label="مقبوضات اليوم" value={todayReceipts} />
+        <StatCard icon="down" label="مدفوعات اليوم" value={todayPersonalOut + todayGeneralOut} />
+        <StatCard icon="history" label="زبائن متأخرون عن الاستحقاق" value={props.overdueCount || 0} />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+        <div className="rounded-xl p-4" style={{ background: "#fff", border: `1px solid ${NAVY}22` }}>
+          <div className="text-xs font-semibold mb-2" style={{ color: NAVY_LIGHT }}>تفصيل مبيعات اليوم</div>
+          <div className="flex justify-between text-sm py-1"><span>نقدي</span><b>{fmt(todayCashSales)}</b></div>
+          <div className="flex justify-between text-sm py-1"><span>دين</span><b>{fmt(todayDebtSales)}</b></div>
+        </div>
+        <div className="rounded-xl p-4" style={{ background: "#fff", border: `1px solid ${NAVY}22` }}>
+          <div className="text-xs font-semibold mb-2" style={{ color: NAVY_LIGHT }}>أرصدة الديون (شاملة الحساب السابق)</div>
+          <div className="flex justify-between text-sm py-1"><span>ديون مستحقة إلي (زبائن)</span><b style={{ color: "#166534" }}>{fmt(totalCustomerDebt)}</b></div>
+          <div className="flex justify-between text-sm py-1"><span>ديون مستحقة عليّ (موردين)</span><b style={{ color: "#991B1B" }}>{fmt(totalSupplierDebt)}</b></div>
+        </div>
+      </div>
+      {props.overdueList && props.overdueList.length > 0 && (
+        <div className="rounded-xl p-4 mb-6" style={{ background: "#FEF2F2", border: "1px solid #FCA5A5" }}>
+          <div className="text-sm font-bold mb-2" style={{ color: "#991B1B" }}>تذكير: زبائن تجاوزوا تاريخ الاستحقاق</div>
+          {props.overdueList.map((c) => (
+            <div key={c.id} className="flex justify-between text-sm py-1"><span>{c.name}</span><b>{fmt(balanceOf(c))}</b></div>
+          ))}
+        </div>
+      )}
+      <div className="rounded-xl p-5 text-center" style={{ background: `linear-gradient(135deg, ${NAVY}, ${NAVY_DARK})`, border: `1px solid ${GOLD}55` }}>
+        <div className="flex items-center justify-center gap-2 mb-1" style={{ color: GOLD_LIGHT }}>
+          <Ic name="up" size={18} /><span className="font-semibold text-sm">تقرير ميزان المراجعة والربح الصافي</span>
+        </div>
+        <div className="text-3xl font-extrabold" style={{ color: netProfit >= 0 ? "#fff" : "#FCA5A5" }}>{fmt(netProfit)}</div>
+        <p className="text-xs mt-1" style={{ color: GOLD_LIGHT + "cc" }}>إجمالي المبيعات − المصاريف العامة − المسحوبات الشخصية</p>
+      </div>
+    </div>
+  );
+}
+
+/* ================= المبيعات ================= */
+function SalesTab({ sales, onAdd, onDelete, bumpInvoice }) {
+  const empty = { customerName: "", item: "", qty: "1", price: "", paymentType: "نقدي", notes: "" };
+  const [form, setForm] = useState(empty);
+  const total = (Number(form.qty) || 0) * (Number(form.price) || 0);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.customerName || !form.item || !form.price) return;
+    const { date, time, ts } = nowStr();
+    const invoiceNo = await bumpInvoice();
+    await onAdd({ id: genId(), invoiceNo, date, time, ts, customerName: form.customerName, item: form.item,
+      qty: Number(form.qty), price: Number(form.price), total, paymentType: form.paymentType, notes: form.notes });
+    setForm(empty);
+  };
+
+  return (
+    <div>
+      <VerseHeader text={VERSES.sales} />
+      <SectionTitle icon="cart" title="جدول المبيعات اليومية" />
+      <form onSubmit={submit} className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 p-4 rounded-xl" style={{ background: "#fff", border: `1px solid ${NAVY}22` }}>
+        <Field label="اسم الزبون / مشتري مفرق"><input className={inputCls} style={inputStyle} value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} /></Field>
+        <Field label="الصنف"><input className={inputCls} style={inputStyle} value={form.item} onChange={(e) => setForm({ ...form, item: e.target.value })} /></Field>
+        <Field label="الكمية"><input type="number" min="0" className={inputCls} style={inputStyle} value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} /></Field>
+        <Field label="سعر القطعة"><input type="number" min="0" className={inputCls} style={inputStyle} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></Field>
+        <Field label="نوع الدفع">
+          <select className={inputCls} style={inputStyle} value={form.paymentType} onChange={(e) => setForm({ ...form, paymentType: e.target.value })}>
+            <option value="نقدي">نقدي</option><option value="دين">دين</option>
+          </select>
+        </Field>
+        <Field label="ملاحظات"><input className={inputCls} style={inputStyle} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
+        <div className="flex items-end"><div className="text-sm"><div style={{ color: NAVY_LIGHT }}>الإجمالي</div><div className="font-extrabold text-lg" style={{ color: NAVY_DARK }}>{fmt(total)}</div></div></div>
+        <div className="flex items-end"><GoldButton type="submit" full><Ic name="plus" size={16} /> تسجيل الفاتورة</GoldButton></div>
+      </form>
+      <DataTable rows={sales} onDelete={onDelete} columns={[
+        { key: "invoiceNo", label: "رقم الفاتورة" }, { key: "date", label: "التاريخ" }, { key: "time", label: "الوقت" },
+        { key: "customerName", label: "الزبون" }, { key: "item", label: "الصنف" }, { key: "qty", label: "الكمية" },
+        { key: "price", label: "سعر القطعة", money: true }, { key: "total", label: "الإجمالي", money: true },
+        { key: "paymentType", label: "نوع الدفع" }, { key: "notes", label: "ملاحظات" },
+      ]} />
+    </div>
+  );
+}
+
+/* ================= ديون الزبائن (مع جدول الحساب السابق) ================= */
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const balanceOf = (c) => Number(c.previousBalance || 0) + Number(c.transactionBalance || 0);
+const isOverdue = (c) => balanceOf(c) > 0 && !!c.dueDate && c.dueDate < todayISO();
+const statementText = (c, sales, payments) => {
+  const name = c.name.trim();
+  const debts = sales.filter((x) => x.customerName.trim() === name && x.paymentType === "دين")
+    .map((x) => ({ ts: x.ts || 0, line: `- ${x.date}: ${x.item} (${fmt(x.total)})` }));
+  const pays = payments.filter((x) => x.customerName.trim() === name)
+    .map((x) => ({ ts: x.ts || 0, line: `- ${x.date}: دفعة ${fmt(x.amount)}` }));
+  const lines = [...debts, ...pays].sort((a, b) => a.ts - b.ts).map((x) => x.line);
+  return `كشف حساب ${name}\nالرصيد السابق: ${fmt(c.previousBalance || 0)}\n` +
+    (lines.length ? lines.join("\n") : "لا توجد حركات") +
+    `\nالرصيد المستحق: ${fmt(balanceOf(c))}`;
+};
+const waLink = (c, text) => {
+  const digits = (c.phone || "").replace(/\D/g, "");
+  const due = c.dueDate ? ` قبل تاريخ ${c.dueDate}` : "";
+  const msg = text || `السلام عليكم ${c.name}، نذكّركم بأن رصيدكم المستحق لدى شركة العقاد هو ${fmt(balanceOf(c))}${due}. شكراً لتعاملكم معنا.`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+};
+
+function CustomersTab({ customers, onSave, onPrint, sales = [], payments = [] }) {
+  const shareStatement = (c) => {
+    const text = statementText(c, sales, payments);
+    if (c.phone) { window.open(waLink(c, text), "_blank", "noopener"); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => alert("تم نسخ الكشف، الصقه في الرسالة"), () => alert(text));
+    else alert(text);
+  };
+  const emptyManual = { name: "", phone: "", previousBalance: "", dueDate: "" };
+  const [manual, setManual] = useState(emptyManual);
+
+  const updateField = (id, field, value, numeric) => {
+    const v = numeric ? (Number(value) || 0) : value;
+    onSave(customers.map((c) => (c.id === id ? { ...c, [field]: v } : c)));
+  };
+
+  const addManual = (e) => {
+    e.preventDefault();
+    if (!manual.name) return;
+    const name = manual.name.trim();
+    const exists = customers.find((c) => c.name.trim() === name);
+    if (exists) {
+      onSave(customers.map((c) => c.id === exists.id ? {
+        ...c,
+        previousBalance: Number(manual.previousBalance) || 0,
+        phone: manual.phone || c.phone || "",
+        dueDate: manual.dueDate || c.dueDate || "",
+      } : c));
+    } else {
+      const { date } = nowStr();
+      onSave([{ id: genId(), name, phone: manual.phone || "", previousBalance: Number(manual.previousBalance) || 0,
+        transactionBalance: 0, lastTransactionDate: date, creditLimit: 0, dueDate: manual.dueDate || "", status: "نشط" }, ...customers]);
+    }
+    setManual(emptyManual);
+  };
+
+  const cellInput = "rounded border px-2 py-1";
+
+  return (
+    <div>
+      <VerseHeader text={VERSES.customers} />
+      <SectionTitle icon="users" title="الديون المستحقة إلي (حسابات الزبائن)" />
+
+      <div className="mb-4 p-4 rounded-xl" style={{ background: "#fff", border: `1px solid ${NAVY}22` }}>
+        <div className="text-xs font-bold mb-2 flex items-center gap-1" style={{ color: NAVY_LIGHT }}>
+          <Ic name="history" size={14} /> إضافة / تحديث زبون (الحساب السابق، الهاتف، تاريخ الاستحقاق)
+        </div>
+        <form onSubmit={addManual} className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+          <Field label="اسم الزبون">
+            <input list="cust-names" className={inputCls} style={inputStyle} value={manual.name} onChange={(e) => setManual({ ...manual, name: e.target.value })} />
+            <datalist id="cust-names">{customers.map((c) => <option key={c.id} value={c.name} />)}</datalist>
+          </Field>
+          <Field label="رقم واتساب (مع رمز الدولة)">
+            <input type="tel" placeholder="963..." className={inputCls} style={inputStyle} value={manual.phone} onChange={(e) => setManual({ ...manual, phone: e.target.value })} />
+          </Field>
+          <Field label="الرصيد السابق (قبل النظام)">
+            <input type="number" className={inputCls} style={inputStyle} value={manual.previousBalance} onChange={(e) => setManual({ ...manual, previousBalance: e.target.value })} />
+          </Field>
+          <Field label="تاريخ الاستحقاق">
+            <input type="date" className={inputCls} style={inputStyle} value={manual.dueDate} onChange={(e) => setManual({ ...manual, dueDate: e.target.value })} />
+          </Field>
+          <div className="flex items-end"><GoldButton type="submit" full><Ic name="plus" size={16} /> حفظ</GoldButton></div>
+        </form>
+      </div>
+
+      <div className="rounded-xl overflow-x-auto" style={{ border: `1px solid ${NAVY}22` }}>
+        <table className="w-full text-sm min-w-[1000px]">
+          <thead style={{ background: NAVY }}>
+            <tr style={{ color: "#fff" }}>
+              {["الزبون", "الهاتف", "الحساب السابق", "حركة النظام", "الإجمالي المستحق", "تاريخ الاستحقاق", "آخر معاملة", "حد الدين", "الحالة", ""].map((h, i) => (
+                <th key={i} className="p-2.5 text-right font-semibold whitespace-nowrap">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {customers.length === 0 && (
+              <tr><td colSpan={10} className="p-6 text-center" style={{ color: NAVY_LIGHT }}>لا يوجد زبائن بعد — سجّل بيعاً بالدين أو أضف رصيداً سابقاً</td></tr>
+            )}
+            {customers.map((c, i) => {
+              const total = balanceOf(c);
+              const overdue = isOverdue(c) || (c.creditLimit && total > Number(c.creditLimit));
+              return (
+                <tr key={c.id} style={{ background: i % 2 ? "#fff" : CREAM }}>
+                  <td className="p-2.5 font-semibold whitespace-nowrap">{c.name}</td>
+                  <td className="p-2.5">
+                    <input type="tel" defaultValue={c.phone || ""} placeholder="963..." onBlur={(e) => updateField(c.id, "phone", e.target.value, false)} className={cellInput + " w-32"} style={inputStyle} />
+                  </td>
+                  <td className="p-2.5">
+                    <input type="number" defaultValue={c.previousBalance || 0} onBlur={(e) => updateField(c.id, "previousBalance", e.target.value, true)} className={cellInput + " w-24"} style={inputStyle} />
+                  </td>
+                  <td className="p-2.5">{fmt(c.transactionBalance || 0)}</td>
+                  <td className="p-2.5 font-bold" style={{ color: total > 0 ? "#991B1B" : "#166534" }}>{fmt(total)}</td>
+                  <td className="p-2.5">
+                    <input type="date" defaultValue={c.dueDate || ""} onBlur={(e) => updateField(c.id, "dueDate", e.target.value, false)} className={cellInput} style={inputStyle} />
+                  </td>
+                  <td className="p-2.5 whitespace-nowrap">{c.lastTransactionDate}</td>
+                  <td className="p-2.5">
+                    <input type="number" defaultValue={c.creditLimit} onBlur={(e) => updateField(c.id, "creditLimit", e.target.value, true)} className={cellInput + " w-20"} style={inputStyle} />
+                  </td>
+                  <td className="p-2.5">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold" style={{ background: overdue ? "#FEE2E2" : "#DCFCE7", color: overdue ? "#991B1B" : "#166534" }}>{overdue ? "متأخر" : "نشط"}</span>
+                  </td>
+                  <td className="p-2.5">
+                    <div className="flex gap-1 flex-wrap">
+                      <GhostButton small onClick={() => onPrint({ ...c, balance: total })}><Ic name="printer" size={14} /> كشف</GhostButton>
+                      {total > 0 && <GhostButton small onClick={() => shareStatement(c)}><Ic name="receipt" size={14} /> إرسال الكشف</GhostButton>}
+                      {total > 0 && (c.phone ? (
+                        <a href={waLink(c)} target="_blank" rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-md font-semibold text-white"
+                          style={{ background: "#25D366" }}>واتساب</a>
+                      ) : (
+                        <span className="text-xs px-2 py-1" style={{ color: NAVY_LIGHT }}>أضف الرقم للتذكير</span>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ================= دفعات الزبائن ================= */
+function PaymentsTab({ payments, customers, onAdd, onDelete, bumpReceipt }) {
+  const empty = { customerName: "", amount: "", method: "نقدي", notes: "" };
+  const [form, setForm] = useState(empty);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.customerName || !form.amount) return;
+    const { date, time, ts } = nowStr();
+    const receiptNo = await bumpReceipt();
+    const cust = customers.find((c) => c.name.trim() === form.customerName.trim());
+    const currentTotal = cust ? Number(cust.previousBalance || 0) + Number(cust.transactionBalance || 0) : 0;
+    const remaining = currentTotal - Number(form.amount);
+    await onAdd({ id: genId(), receiptNo, date, time, ts, customerName: form.customerName, amount: Number(form.amount), method: form.method, remainingBalance: remaining, notes: form.notes });
+    setForm(empty);
+  };
+
+  return (
+    <div>
+      <VerseHeader text={VERSES.payments} />
+      <SectionTitle icon="coins" title="دفعات الزبائن (سداد الديون)" />
+      <form onSubmit={submit} className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 p-4 rounded-xl" style={{ background: "#fff", border: `1px solid ${NAVY}22` }}>
+        <Field label="اسم الزبون">
+          <input list="cust-list2" className={inputCls} style={inputStyle} value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} />
+          <datalist id="cust-list2">{customers.map((c) => <option key={c.id} value={c.name} />)}</datalist>
+        </Field>
+        <Field label="المبلغ المدفوع"><input type="number" className={inputCls} style={inputStyle} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
+        <Field label="طريقة الدفع">
+          <select className={inputCls} style={inputStyle} value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>
+            <option value="نقدي">نقدي</option><option value="تحويل بنكي">تحويل بنكي</option>
+          </select>
+        </Field>
+        <Field label="ملاحظات"><input className={inputCls} style={inputStyle} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
+        <div className="flex items-end col-span-2 md:col-span-4"><GoldButton type="submit" full><Ic name="plus" size={16} /> تسجيل السداد</GoldButton></div>
+      </form>
+      <DataTable rows={payments} onDelete={onDelete} columns={[
+        { key: "receiptNo", label: "رقم الإيصال" }, { key: "date", label: "التاريخ" }, { key: "time", label: "الوقت" },
+        { key: "customerName", label: "الزبون" }, { key: "amount", label: "المبلغ المدفوع", money: true },
+        { key: "method", label: "طريقة الدفع" }, { key: "remainingBalance", label: "الرصيد المتبقي", money: true },
+        { key: "notes", label: "ملاحظات" },
+      ]} />
+    </div>
+  );
+}
+
+/* ================= الموردين (مع جدول الحساب السابق) ================= */
+function SuppliersTab({ suppliers, onSave, onPrint }) {
+  const empty = { name: "", previousBalance: "", totalDebt: "", dueDate: "", status: "نشط" };
+  const [form, setForm] = useState(empty);
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!form.name) return;
+    onSave([{ id: genId(), ...form, previousBalance: Number(form.previousBalance) || 0, totalDebt: Number(form.totalDebt) || 0 }, ...suppliers]);
+    setForm(empty);
+  };
+  const remove = (id) => onSave(suppliers.filter((s) => s.id !== id));
+
+  return (
+    <div>
+      <VerseHeader text={VERSES.suppliers} />
+      <SectionTitle icon="truck" title="الديون المستحقة عليّ (حسابات الموردين)" />
+      <form onSubmit={submit} className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6 p-4 rounded-xl" style={{ background: "#fff", border: `1px solid ${NAVY}22` }}>
+        <Field label="اسم المورد / الشركة"><input className={inputCls} style={inputStyle} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+        <Field label="الحساب السابق (رصيد مرحّل)"><input type="number" className={inputCls} style={inputStyle} value={form.previousBalance} onChange={(e) => setForm({ ...form, previousBalance: e.target.value })} /></Field>
+        <Field label="دين جديد مستحق"><input type="number" className={inputCls} style={inputStyle} value={form.totalDebt} onChange={(e) => setForm({ ...form, totalDebt: e.target.value })} /></Field>
+        <Field label="تاريخ الاستحقاق"><input type="date" className={inputCls} style={inputStyle} value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></Field>
+        <Field label="حالة الحساب">
+          <select className={inputCls} style={inputStyle} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+            <option value="نشط">نشط</option><option value="متأخر">متأخر</option><option value="مسدد">مسدد</option>
+          </select>
+        </Field>
+        <div className="col-span-2 md:col-span-5"><GoldButton type="submit" full><Ic name="plus" size={16} /> إضافة / تحديث مورد</GoldButton></div>
+      </form>
+      <div className="rounded-xl overflow-x-auto" style={{ border: `1px solid ${NAVY}22` }}>
+        <table className="w-full text-sm min-w-[760px]">
+          <thead style={{ background: NAVY }}>
+            <tr style={{ color: "#fff" }}>
+              {["اسم المورد", "الحساب السابق", "دين جديد", "الإجمالي المستحق", "تاريخ الاستحقاق", "الحالة", ""].map((h) => (
+                <th key={h} className="p-2.5 text-right font-semibold whitespace-nowrap">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {suppliers.length === 0 && (
+              <tr><td colSpan={7} className="p-6 text-center" style={{ color: NAVY_LIGHT }}>لا يوجد موردون بعد</td></tr>
+            )}
+            {suppliers.map((s, i) => {
+              const total = Number(s.previousBalance || 0) + Number(s.totalDebt || 0);
+              return (
+                <tr key={s.id} style={{ background: i % 2 ? "#fff" : CREAM }}>
+                  <td className="p-2.5 font-semibold whitespace-nowrap">{s.name}</td>
+                  <td className="p-2.5">{fmt(s.previousBalance || 0)}</td>
+                  <td className="p-2.5">{fmt(s.totalDebt || 0)}</td>
+                  <td className="p-2.5 font-bold" style={{ color: "#991B1B" }}>{fmt(total)}</td>
+                  <td className="p-2.5 whitespace-nowrap">{s.dueDate}</td>
+                  <td className="p-2.5">{s.status}</td>
+                  <td className="p-2.5 flex gap-1">
+                    <GhostButton small onClick={() => onPrint({ ...s, totalDebt: total })}><Ic name="printer" size={14} /> كشف</GhostButton>
+                    <button onClick={() => remove(s.id)} className="p-1.5 rounded hover:bg-red-50"><Ic name="trash" size={15} color="#DC2626" /></button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ================= جداول عامة (مصاريف) ================= */
+function SimpleLedgerTab({ title, verse, icon, items, fields, onAdd, onDelete, columns }) {
+  const initial = Object.fromEntries(fields.map((f) => [f.name, ""]));
+  const [form, setForm] = useState(initial);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const required = fields.filter((f) => f.required);
+    for (const r of required) if (!form[r.name]) return;
+    const { date, time, ts } = nowStr();
+    await onAdd({ id: genId(), seq: items.length + 1, date, time, ts, ...form, amount: Number(form.amount || 0) });
+    setForm(initial);
+  };
+
+  return (
+    <div>
+      <VerseHeader text={verse} />
+      <SectionTitle icon={icon} title={title} />
+      <form onSubmit={submit} className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 p-4 rounded-xl" style={{ background: "#fff", border: `1px solid ${NAVY}22` }}>
+        {fields.map((f) => (
+          <Field key={f.name} label={f.label}>
+            {f.type === "select" ? (
+              <select className={inputCls} style={inputStyle} value={form[f.name]} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}>
+                <option value="">اختر</option>{f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+            ) : (
+              <input type={f.type === "number" ? "number" : "text"} className={inputCls} style={inputStyle} value={form[f.name]} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
+            )}
+          </Field>
+        ))}
+        <div className="col-span-2 md:col-span-4"><GoldButton type="submit" full><Ic name="plus" size={16} /> إضافة سجل</GoldButton></div>
+      </form>
+      <DataTable rows={items} onDelete={onDelete} columns={columns} />
+    </div>
+  );
+}
+
+/* ================= القروض ================= */
+function LoansTab({ title, verse, icon, items, fields, columns, onAdd, onDelete }) {
+  const initial = Object.fromEntries(fields.map((f) => [f.name, ""]));
+  const [form, setForm] = useState(initial);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.party || !form.original) return;
+    await onAdd({ id: genId(), ...form, original: Number(form.original), remaining: Number(form.remaining || form.original) });
+    setForm(initial);
+  };
+
+  return (
+    <div>
+      <VerseHeader text={verse} />
+      <SectionTitle icon={icon} title={title} />
+      <form onSubmit={submit} className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 p-4 rounded-xl" style={{ background: "#fff", border: `1px solid ${NAVY}22` }}>
+        {fields.map((f) => (
+          <Field key={f.name} label={f.label}>
+            {f.type === "select" ? (
+              <select className={inputCls} style={inputStyle} value={form[f.name]} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}>
+                <option value="">اختر</option>{f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+            ) : (
+              <input type={f.type === "number" ? "number" : f.type === "date" ? "date" : "text"} className={inputCls} style={inputStyle} value={form[f.name]} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
+            )}
+          </Field>
+        ))}
+        <div className="col-span-2 md:col-span-4"><GoldButton type="submit" full><Ic name="plus" size={16} /> إضافة</GoldButton></div>
+      </form>
+      <DataTable rows={items} onDelete={onDelete} columns={columns} />
+    </div>
+  );
+}
+
+/* ================= الإعدادات والنسخ الاحتياطي ================= */
+function SettingsTab({ isOwner, viewerPin, onSetViewerPin, onExport, onImport }) {
+  const [vp, setVp] = useState("");
+  const [msg, setMsg] = useState("");
+  const card = { background: "#fff", border: `1px solid ${NAVY}22` };
+  return (
+    <div>
+      <VerseHeader text={VERSES.dashboard} />
+      <SectionTitle icon="shield" title="الإعدادات والنسخ الاحتياطي" />
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-xl p-4" style={card}>
+          <h3 className="font-bold mb-1" style={{ color: NAVY_DARK }}>صلاحية المشاهدة</h3>
+          <p className="text-xs mb-3" style={{ color: NAVY_LIGHT }}>
+            رمز المشاهدة يفتح البرنامج للقراءة فقط، بدون إضافة أو تعديل أو حذف. مناسب للموظف أو الشريك.
+          </p>
+          {isOwner ? (
+            <div className="flex flex-col gap-2">
+              <input type="password" inputMode="numeric" value={vp}
+                onChange={(e) => setVp(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                placeholder={viewerPin ? "رمز مشاهدة جديد" : "إنشاء رمز المشاهدة"} className={inputCls} style={inputStyle} />
+              <div><GoldButton small onClick={() => {
+                if (vp.length < 4) return setMsg("الرمز 4 أرقام على الأقل");
+                onSetViewerPin(vp); setVp(""); setMsg("");
+              }}>حفظ رمز المشاهدة</GoldButton></div>
+            </div>
+          ) : (
+            <p className="text-sm" style={{ color: NAVY_LIGHT }}>أنت في وضع المشاهدة (قراءة فقط).</p>
+          )}
+        </div>
+        <div className="rounded-xl p-4" style={card}>
+          <h3 className="font-bold mb-1" style={{ color: NAVY_DARK }}>نسخ احتياطي</h3>
+          <p className="text-xs mb-3" style={{ color: NAVY_LIGHT }}>
+            صدّر كل البيانات إلى ملف واحد احفظه في مكان آمن (Google Drive أو البريد). استعده لاحقًا أو على جهاز آخر.
+          </p>
+          <div className="flex flex-col gap-3">
+            <div><GoldButton small onClick={onExport}><Ic name="archive" size={14} /> تصدير نسخة احتياطية</GoldButton></div>
+            {isOwner && (
+              <label className="text-sm flex flex-col gap-1">
+                <span className="font-semibold" style={{ color: NAVY_LIGHT }}>استعادة من ملف نسخة احتياطية (سيتم استبدال البيانات الحالية)</span>
+                <input type="file" accept="application/json,.json" onChange={(e) => { if (e.target.files[0]) onImport(e.target.files[0]); }} />
+              </label>
+            )}
+          </div>
+        </div>
+      </div>
+      {msg && <p className="mt-3 text-sm text-red-600">{msg}</p>}
+    </div>
+  );
+}
+
+/* ================= الأرشيف ================= */
+function ArchiveTab({ items, onAdd, onDelete }) {
+  const empty = { linkedTo: "", refType: "فاتورة بيع", description: "", refCode: "" };
+  const [form, setForm] = useState(empty);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.description) return;
+    const { date, time, ts } = nowStr();
+    await onAdd({ id: genId(), date, time, ts, ...form });
+    setForm(empty);
+  };
+
+  return (
+    <div>
+      <VerseHeader text={VERSES.archive} />
+      <SectionTitle icon="archive" title="أرشيف التوثيق المستندي" />
+      <p className="text-sm mb-4 p-3 rounded-lg" style={{ background: "#FEF3C7", color: "#92400E" }}>
+        ملاحظة: حفظ الصور مباشرة غير متاح داخل هذا الملف، لذا استخدم هذا الجدول لتسجيل رقم/اسم المستند المرجعي لربطه بالحركة المالية.
+      </p>
+      <form onSubmit={submit} className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 p-4 rounded-xl" style={{ background: "#fff", border: `1px solid ${NAVY}22` }}>
+        <Field label="نوع المستند">
+          <select className={inputCls} style={inputStyle} value={form.refType} onChange={(e) => setForm({ ...form, refType: e.target.value })}>
+            {["فاتورة بيع", "سند قبض", "سند صرف", "عقد/اتفاق دين", "توقيع رقمي", "أخرى"].map((o) => <option key={o}>{o}</option>)}
+          </select>
+        </Field>
+        <Field label="مرتبط بـ (اسم/رقم الفاتورة)"><input className={inputCls} style={inputStyle} value={form.linkedTo} onChange={(e) => setForm({ ...form, linkedTo: e.target.value })} /></Field>
+        <Field label="رمز/اسم الملف المرجعي"><input className={inputCls} style={inputStyle} value={form.refCode} onChange={(e) => setForm({ ...form, refCode: e.target.value })} /></Field>
+        <Field label="الوصف"><input className={inputCls} style={inputStyle} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
+        <div className="col-span-2 md:col-span-4"><GoldButton type="submit" full><Ic name="plus" size={16} /> إضافة للأرشيف</GoldButton></div>
+      </form>
+      <DataTable rows={items} onDelete={onDelete} columns={[
+        { key: "date", label: "التاريخ" }, { key: "refType", label: "نوع المستند" }, { key: "linkedTo", label: "مرتبط بـ" },
+        { key: "refCode", label: "الرمز المرجعي" }, { key: "description", label: "الوصف" },
+      ]} />
+    </div>
+  );
+}
+
+/* ================= مكونات مشتركة ================= */
+function SectionTitle({ icon, title }) {
+  return (
+    <div className="flex items-center gap-2 mb-4">
+      <div className="p-2 rounded-lg" style={{ background: NAVY + "12" }}><Ic name={icon} size={18} color={NAVY} /></div>
+      <h2 style={{ color: NAVY_DARK }} className="text-lg font-bold">{title}</h2>
+      <MATag size={20} />
+    </div>
+  );
+}
+
+function DataTable({ rows, columns, onDelete }) {
+  return (
+    <div className="rounded-xl overflow-x-auto" style={{ border: `1px solid ${NAVY}22` }}>
+      <table className="w-full text-sm min-w-[600px]">
+        <thead style={{ background: NAVY }}>
+          <tr style={{ color: "#fff" }}>
+            {columns.map((c) => <th key={c.key} className="p-2.5 text-right font-semibold whitespace-nowrap">{c.label}</th>)}
+            <th className="p-2.5"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 && (<tr><td colSpan={columns.length + 1} className="p-6 text-center" style={{ color: NAVY_LIGHT }}>لا توجد سجلات بعد</td></tr>)}
+          {rows.map((r, i) => (
+            <tr key={r.id} style={{ background: i % 2 ? "#fff" : CREAM }}>
+              {columns.map((c) => (<td key={c.key} className="p-2.5 whitespace-nowrap">{c.money ? fmt(r[c.key]) : r[c.key]}</td>))}
+              <td className="p-2.5 flex gap-1 justify-end">
+                <button onClick={() => onDelete(r.id)} className="p-1.5 rounded hover:bg-red-50"><Ic name="trash" size={15} color="#DC2626" /></button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ================= كشف الحساب للطباعة ================= */
+function PrintStatement({ data, onClose }) {
+  const { type, entity } = data;
+  let rows = [];
+  if (type === "customer") {
+    const s = data.sales.filter((x) => x.customerName.trim() === entity.name.trim() && x.paymentType === "دين")
+      .map((x) => ({ date: x.date, desc: `فاتورة بيع #${x.invoiceNo} — ${x.item}`, debit: x.total, credit: 0 }));
+    const p = data.payments.filter((x) => x.customerName.trim() === entity.name.trim())
+      .map((x) => ({ date: x.date, desc: `سداد — إيصال #${x.receiptNo}`, debit: 0, credit: x.amount }));
+    rows = [{ date: "—", desc: "رصيد سابق مرحّل (جدول الحساب السابق)", debit: Number(entity.previousBalance || 0), credit: 0 }, ...s, ...p];
+  }
+  let running = 0;
+
+  return (
+    <React.Fragment>
+      <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.5)" }}>
+        <div className="bg-white rounded-xl max-w-lg w-full p-6 max-h-[85vh] overflow-y-auto" dir="rtl">
+          <div className="flex justify-between items-center mb-4">
+            <h3 style={{ color: NAVY_DARK }} className="font-bold text-lg">كشف حساب: {entity.name}</h3>
+            <button onClick={onClose}><Ic name="x" size={20} /></button>
+          </div>
+          <p className="text-sm mb-4" style={{ color: NAVY_LIGHT }}>اضغط "طباعة / حفظ PDF" ثم اختر "حفظ كـ PDF" من نافذة الطباعة.</p>
+          <GoldButton full onClick={() => window.print()}><Ic name="printer" size={16} /> طباعة / حفظ PDF</GoldButton>
+        </div>
+      </div>
+
+      <div className="print-area p-8" dir="rtl">
+        <div className="flex items-center justify-between mb-6 pb-4" style={{ borderBottom: `2px solid ${NAVY}` }}>
+          <div className="flex items-center gap-2">
+            <MATag size={30} />
+            <div><div style={{ color: NAVY_DARK }} className="font-bold text-lg">AL.AKKAD.MA</div><div style={{ color: NAVY_LIGHT }} className="text-xs">كشف حساب رسمي موثّق</div></div>
+          </div>
+          <div className="text-left text-sm" style={{ color: NAVY_LIGHT }}>تاريخ الإصدار: {nowStr().date}</div>
+        </div>
+        <h2 className="font-bold text-xl mb-1" style={{ color: NAVY_DARK }}>{entity.name}</h2>
+        <p className="text-sm mb-4" style={{ color: NAVY_LIGHT }}>
+          {type === "customer" ? `الرصيد الحالي: ${fmt(entity.balance)}` : `إجمالي الدين المستحق: ${fmt(entity.totalDebt)}`}
+        </p>
+        {type === "customer" && (
+          <table className="w-full text-sm border-collapse">
+            <thead><tr style={{ background: NAVY, color: "#fff" }}>
+              <th className="p-2 text-right">التاريخ</th><th className="p-2 text-right">البيان</th>
+              <th className="p-2 text-right">مدين</th><th className="p-2 text-right">دائن</th><th className="p-2 text-right">الرصيد</th>
+            </tr></thead>
+            <tbody>
+              {rows.map((r, i) => {
+                running += r.debit - r.credit;
+                return (
+                  <tr key={i} style={{ background: i % 2 ? "#fff" : "#F5F5F5" }}>
+                    <td className="p-2 border-b">{r.date}</td><td className="p-2 border-b">{r.desc}</td>
+                    <td className="p-2 border-b">{r.debit ? fmt(r.debit) : "-"}</td>
+                    <td className="p-2 border-b">{r.credit ? fmt(r.credit) : "-"}</td>
+                    <td className="p-2 border-b font-bold">{fmt(running)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        {type === "supplier" && (
+          <table className="w-full text-sm">
+            <tbody>
+              <tr><td className="p-2 font-semibold">الرصيد السابق</td><td className="p-2">{fmt(entity.previousBalance || 0)}</td></tr>
+              <tr><td className="p-2 font-semibold">تاريخ الاستحقاق</td><td className="p-2">{entity.dueDate}</td></tr>
+              <tr><td className="p-2 font-semibold">الحالة</td><td className="p-2">{entity.status}</td></tr>
+              <tr><td className="p-2 font-semibold">إجمالي الدين المستحق</td><td className="p-2">{fmt(entity.totalDebt)}</td></tr>
+            </tbody>
+          </table>
+        )}
+        <div className="mt-10 pt-4 flex justify-between items-center text-xs" style={{ borderTop: `1px solid ${NAVY}33`, color: NAVY_LIGHT }}>
+          <span>موثّق برمز MA — AL.AKKAD.MA</span><span>صادر تلقائياً بواسطة نظام AL.AKKAD.MA</span>
+        </div>
+      </div>
+    </React.Fragment>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
